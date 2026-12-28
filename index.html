@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ali Order Pro — Affiliate Daily Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+      color: #0f172a;
+    }
+    .card-3d {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: 0 3px 0 #e2e8f0, 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+    .pill-3d {
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 2px 0 #e2e8f0, 0 3px 8px rgba(15, 23, 42, 0.06);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pill-3d:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 #cbd5e1, 0 8px 14px rgba(15, 23, 42, 0.10);
+    }
+    .pill-3d:active {
+      transform: translateY(1px);
+    }
+    .pill-primary {
+      border-radius: 999px;
+      border: 1px solid #4f46e5;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      color: #fff;
+      box-shadow: 0 2.5px 0 #4338ca, 0 6px 14px rgba(99, 102, 241, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pill-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 #4338ca, 0 10px 18px rgba(99, 102, 241, 0.34);
+    }
+    .pill-emerald {
+      border-radius: 999px;
+      border: 1px solid #0d9488;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #fff;
+      box-shadow: 0 2.5px 0 #0f766e, 0 6px 14px rgba(13, 148, 136, 0.24);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pill-emerald:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 #0f766e, 0 10px 18px rgba(13, 148, 136, 0.32);
+    }
+    .drop-active {
+      border-color: #6366f1 !important;
+      background: #eef2ff !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  
+  <!-- Private PIN Lock Screen (Zero orders stored in public HTML) -->
+  <div id="pinLockScreen" class="fixed inset-0 z-[100] flex items-center justify-center p-4" style="background:linear-gradient(180deg,#f8fafc 0%,#eef2f7 100%);">
+    <div class="card-3d w-full max-w-sm p-6 space-y-5 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center text-white font-extrabold text-xl" style="background:linear-gradient(135deg,#6366f1,#7c3aed);box-shadow:0 3px 0 #4338ca;">A</div>
+      <div>
+        <h2 class="text-lg font-extrabold text-slate-900">Ali Order Pro Tracker</h2>
+        <p class="text-xs text-slate-500 mt-1">Enter your private <b>TRACKER_PIN</b> to unlock and load your synced orders.</p>
+      </div>
+      <form id="pinUnlockForm" class="space-y-3 text-left">
+        <input id="pinUnlockInput" type="password" autocomplete="current-password" placeholder="Enter private PIN..." class="w-full px-4 py-2.5 rounded-full border border-slate-300 bg-white text-sm text-slate-900 outline-none focus:border-indigo-500 text-center font-semibold tracking-widest" />
+        <div id="pinUnlockError" class="hidden text-xs font-bold text-rose-600 text-center"></div>
+        <button id="pinUnlockBtn" type="submit" class="pill-primary w-full py-2.5 text-sm font-extrabold">Unlock Dashboard</button>
+      </form>
+      <p class="text-[11px] text-slate-400">Protected by Cloudflare Worker secret • 0 orders stored in this file</p>
+    </div>
+  </div>
+
+  <div id="appMainWrap" class="max-w-7xl mx-auto space-y-5 hidden">
+
+    <!-- Header -->
+    <header class="card-3d p-4 md:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-lg shrink-0" style="background:linear-gradient(135deg,#6366f1,#7c3aed);box-shadow:0 2px 0 #4338ca;">A</div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg md:text-xl font-extrabold tracking-tight text-slate-900">Ali Order Pro — Affiliate Daily Tracker</h1>
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700">Last-4-Digit Groups</span>
+          </div>
+          <p class="text-xs md:text-sm text-slate-500">Daily AliExpress CSV upload karein — repeat vs new groups, buyer paid aur commission turant track karein.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="syncBtn" type="button" class="pill-3d px-3.5 py-2 text-xs md:text-sm font-bold text-indigo-700 border-indigo-200 inline-flex items-center gap-1.5">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="syncBtnLabel">Cloud Sync</span>
+        </button>
+        <label id="dropZone" class="pill-primary px-4 py-2 text-xs md:text-sm font-bold cursor-pointer inline-flex items-center gap-2">
+          <span>+ Upload CSV</span>
+          <input id="csvInput" type="file" accept=".csv,text/csv" class="hidden" />
+        </label>
+        <button id="copySummaryBtn" type="button" class="pill-emerald px-4 py-2 text-xs md:text-sm font-bold inline-flex items-center gap-1.5">
+          <span>Copy Daily Summary</span>
+        </button>
+        <button id="exportCsvBtn" type="button" class="pill-3d px-3.5 py-2 text-xs md:text-sm font-bold text-slate-700">
+          Export Groups CSV
+        </button>
+        <button id="lockBtn" type="button" class="pill-3d px-3.5 py-2 text-xs md:text-sm font-bold text-slate-700">Lock</button>
+        <button id="clearBtn" type="button" class="pill-3d px-3.5 py-2 text-xs md:text-sm font-bold text-rose-600 border-rose-200">Clear Local</button>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-sm font-bold text-white shadow-lg" style="background:linear-gradient(135deg,#0f172a,#334155);"></div>
+
+    <!-- Filters Bar -->
+    <section class="card-3d p-3.5 flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Date</span>
+        <select id="dateFilter" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm font-semibold text-slate-800"></select>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Region</span>
+        <select id="regionFilter" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm font-semibold text-slate-800"></select>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Group Type</span>
+        <select id="typeFilter" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm font-semibold text-slate-800">
+          <option value="all">All Groups</option>
+          <option value="repeat">Repeat (Multi-order / Multi-day)</option>
+          <option value="new">New (First-time / Single)</option>
+        </select>
+      </div>
+      <input id="searchInput" type="search" placeholder="Search last 4 digits, order ID, product..." class="flex-1 min-w-[200px] px-3.5 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm text-slate-800 outline-none focus:border-indigo-500" />
+      <span id="metaInfo" class="text-xs font-semibold text-slate-500 ml-auto"></span>
+    </section>
+
+    <!-- KPI Cards -->
+    <section id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></section>
+
+    <!-- Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="card-3d p-4 lg:col-span-2">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-slate-800">Orders &amp; Commission by Group (Last 4 Digits)</h2>
+          <span class="text-xs font-semibold text-slate-500">Top 12 Groups</span>
+        </div>
+        <div class="relative h-72">
+          <canvas id="groupChart"></canvas>
+        </div>
+      </div>
+      <div class="card-3d p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-slate-800">Orders by Region</h2>
+          <span id="regionSummaryBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">—</span>
+        </div>
+        <div class="relative h-72">
+          <canvas id="regionChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Group Breakdown Table -->
+    <section class="card-3d overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm md:text-base font-extrabold text-slate-900">Group Breakdown (Order ID Last 4 Digits)</h2>
+          <p class="text-xs text-slate-500">Click any group row to inspect all orders inside that group. History persists in browser storage.</p>
+        </div>
+        <span id="tableCount" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">0 groups</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs md:text-sm">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] font-extrabold tracking-wider border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Group (Last 4)</th>
+              <th class="py-3 px-3">User Type</th>
+              <th class="py-3 px-3 text-right">Orders</th>
+              <th class="py-3 px-3 text-right">Buyer Paid</th>
+              <th class="py-3 px-3 text-right">Est. Commission</th>
+              <th class="py-3 px-3 text-right">Avg Rate</th>
+              <th class="py-3 px-3">Regions</th>
+              <th class="py-3 px-4">Active Days</th>
+            </tr>
+          </thead>
+          <tbody id="groupTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Daily Trend Tip -->
+    <footer class="text-center text-xs text-slate-500 py-2">
+      Repeat detection tracks across uploaded days (multi-day = Returning User; same-day multiple orders = Repeat Same-Day). Data stays locally in your browser.
+    </footer>
+  </div>
+
+  <!-- Order Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-3d w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">Group Orders</h3>
+          <p id="modalSub" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeModalBtn" type="button" class="pill-3d px-3 py-1 text-xs font-bold text-slate-700">Close ✕</button>
+      </div>
+      <div class="overflow-auto p-4">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th class="py-2 px-2">Time</th>
+              <th class="py-2 px-2">Order ID</th>
+              <th class="py-2 px-2">Product</th>
+              <th class="py-2 px-2">Region</th>
+              <th class="py-2 px-2 text-right">Paid</th>
+              <th class="py-2 px-2 text-right">Comm</th>
+              <th class="py-2 px-2 text-right">Rate</th>
+            </tr>
+          </thead>
+          <tbody id="modalTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-3d w-full max-w-sm p-5 space-y-4">
+      <h3 class="text-base font-extrabold text-slate-900">Reset saved history?</h3>
+      <p class="text-xs text-slate-600">This clears all locally stored orders in this browser (0 orders). To also delete cloud history, remove key <b>affiliate_tracker_orders</b> in Cloudflare Workers KV.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="pill-3d px-3.5 py-1.5 text-xs font-bold text-slate-700">Cancel</button>
+        <button id="confirmResetBtn" type="button" class="pill-primary px-4 py-1.5 text-xs font-bold" style="background:linear-gradient(135deg,#ef4444,#dc2626);border-color:#dc2626;box-shadow:0 2px 0 #991b1b;">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-3d w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Cloudflare Auto Sync</h3>
+          <p class="text-xs text-slate-500">Same orders &amp; history on every phone and laptop.</p>
+        </div>
+        <button id="closeSyncBtn" type="button" class="pill-3d px-2.5 py-1 text-xs font-bold text-slate-600">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Worker URL</label>
+          <input id="syncUrlInput" type="url" value="https://ali-order-pro-api.muhammadshazab402.workers.dev" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Sync PIN (TRACKER_PIN in Cloudflare)</label>
+          <input id="syncPinInput" type="password" placeholder="Enter your private PIN..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 outline-none focus:border-indigo-500" />
+        </div>
+        <div id="syncStatusText" class="text-xs font-semibold text-slate-500">Not connected yet — data is stored locally in this browser.</div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="disconnectSyncBtn" type="button" class="pill-3d px-3 py-1.5 text-xs font-bold text-slate-600">Disconnect</button>
+        <div class="flex gap-2">
+          <button id="pullSyncBtn" type="button" class="pill-3d px-3.5 py-1.5 text-xs font-bold text-indigo-700 border-indigo-200">Pull Cloud</button>
+          <button id="pushSyncBtn" type="button" class="pill-primary px-4 py-1.5 text-xs font-bold">Save &amp; Push</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'aop_affiliate_daily_orders_v1';
+    const SEED_ORDERS = [];
+
+    let allOrders = loadOrders();
+    let groupChartInst = null;
+    let regionChartInst = null;
+
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (_) {}
+      return SEED_ORDERS.slice();
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allOrders));
+      } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let cur = '', row = [], inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"') {
+          if (inQ && next === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          row.push(cur); cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQ) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur); cur = '';
+          if (row.some(c => c.trim() !== '')) rows.push(row);
+          row = [];
+        } else {
+          cur += ch;
+        }
+      }
+      row.push(cur);
+      if (row.some(c => c.trim() !== '')) rows.push(row);
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim());
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = (r[idx] || '').trim(); });
+        return obj;
+      });
+    }
+
+    function normalizeRow(r) {
+      const oid = (r.OrderID || r['Order ID'] || r.order_id || '').trim();
+      if (!oid) return null;
+      const soid = (r.SubOrderID || r['Sub Order ID'] || '').trim();
+      const dtFull = (r.CompletedPaymentsTime || r.CompletedOrderTime || r.OrderTime || '').trim();
+      const dt = dtFull ? dtFull.split(' ')[0] : 'Unknown';
+      const paid = Number.parseFloat(r.CompletedPaymentsAmount || r.CompletedOrderAmount || '0') || 0;
+      const comm = Number.parseFloat(r.EstimatedPaymentsCommission || r.EstimatedCompletedCommission || '0') || 0;
+      return {
+        k: soid || (oid + '_' + (r.ProductId || '')),
+        d: dt,
+        t: dtFull,
+        o: oid,
+        g: oid.length >= 4 ? oid.slice(-4) : oid,
+        title: (r.ProductTitle || '').slice(0, 90),
+        url: (r.ProductURL || '').trim(),
+        st: (r.OrderStatus || '').trim(),
+        rate: (r.CommissionRate || '').trim(),
+        paid: Math.round(paid * 100) / 100,
+        comm: Math.round(comm * 100) / 100,
+        reg: (r.Region || '').trim() || 'Other',
+        trk: (r.TrackingId || '').trim(),
+        plat: (r.Platform || '').trim(),
+        newB: (r.IsNewBuyer || '').trim()
+      };
+    }
+
+    function handleCsvFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parseCSV(String(reader.result || ''));
+        const existingKeys = new Set(allOrders.map(x => x.k));
+        let added = 0, skipped = 0;
+        for (const raw of parsed) {
+          const norm = normalizeRow(raw);
+          if (!norm) continue;
+          if (existingKeys.has(norm.k)) { skipped++; continue; }
+          existingKeys.add(norm.k);
+          allOrders.push(norm);
+          added++;
+        }
+        saveOrders();
+        refreshFilterOptions();
+        render();
+        showToast(`CSV imported: ${added} new order${added === 1 ? '' : 's'} added (${skipped} duplicates skipped).`);
+        if (loadSyncCfg().pin && added > 0) pushToCloud(true);
+      };
+      reader.readAsText(file);
+    }
+
+    function refreshFilterOptions() {
+      const dateSel = document.getElementById('dateFilter');
+      const prevDate = dateSel.value || 'all';
+      const dates = [...new Set(allOrders.map(o => o.d))].sort().reverse();
+      dateSel.innerHTML = `<option value="all">All Days (${dates.length})</option>` +
+        dates.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (prevDate === 'all' || dates.includes(prevDate)) dateSel.value = prevDate;
+
+      const regSel = document.getElementById('regionFilter');
+      const prevReg = regSel.value || 'all';
+      const regs = [...new Set(allOrders.map(o => o.reg))].sort();
+      regSel.innerHTML = `<option value="all">All Regions</option>` +
+        regs.map(r => `<option value="${r}">${r}</option>`).join('');
+      if (prevReg === 'all' || regs.includes(prevReg)) regSel.value = prevReg;
+    }
+
+    function computeGroupStats(filteredOrders, selectedDate) {
+      // Track global history per group for returning multi-day detection
+      const historyDays = new Map();
+      const firstDayMap = new Map();
+      for (const o of allOrders) {
+        if (!historyDays.has(o.g)) historyDays.set(o.g, new Set());
+        historyDays.get(o.g).add(o.d);
+        if (!firstDayMap.has(o.g) || o.d < firstDayMap.get(o.g)) firstDayMap.set(o.g, o.d);
+      }
+
+      const map = new Map();
+      for (const o of filteredOrders) {
+        if (!map.has(o.g)) {
+          map.set(o.g, {
+            group: o.g,
+            orders: [],
+            paid: 0,
+            comm: 0,
+            regions: new Set(),
+            days: new Set()
+          });
+        }
+        const rec = map.get(o.g);
+        rec.orders.push(o);
+        rec.paid += o.paid;
+        rec.comm += o.comm;
+        rec.regions.add(o.reg);
+        rec.days.add(o.d);
+      }
+
+      const list = [...map.values()].map(rec => {
+        const allDaysForGroup = historyDays.get(rec.group) || rec.days;
+        const isMultiDay = allDaysForGroup.size > 1;
+        const seenBefore = selectedDate !== 'all' && firstDayMap.get(rec.group) < selectedDate;
+        const isRepeat = isMultiDay || seenBefore || rec.orders.length > 1;
+        let userBadge = 'New';
+        if (seenBefore || isMultiDay) userBadge = 'Returning';
+        else if (rec.orders.length > 1) userBadge = 'Repeat (Same Day)';
+        const avgRate = rec.paid > 0 ? (rec.comm / rec.paid) * 100 : 0;
+        return {
+          ...rec,
+          count: rec.orders.length,
+          paid: Math.round(rec.paid * 100) / 100,
+          comm: Math.round(rec.comm * 100) / 100,
+          avgRate: Math.round(avgRate * 100) / 100,
+          regionsArr: [...rec.regions].sort(),
+          daysArr: [...rec.days].sort(),
+          isRepeat,
+          userBadge
+        };
+      });
+
+      list.sort((a, b) => b.count - a.count || b.comm - a.comm);
+      return list;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function render() {
+      const dateVal = document.getElementById('dateFilter').value || 'all';
+      const regVal = document.getElementById('regionFilter').value || 'all';
+      const typeVal = document.getElementById('typeFilter').value || 'all';
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      let filtered = allOrders.filter(o => {
+        if (dateVal !== 'all' && o.d !== dateVal) return false;
+        if (regVal !== 'all' && o.reg !== regVal) return false;
+        if (q) {
+          const hay = `${o.g} ${o.o} ${o.title} ${o.reg} ${o.trk}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      let groups = computeGroupStats(filtered, dateVal);
+      if (typeVal === 'repeat') groups = groups.filter(g => g.isRepeat);
+      if (typeVal === 'new') groups = groups.filter(g => !g.isRepeat);
+
+      // Recompute KPIs from displayed groups
+      const totalOrders = groups.reduce((s, g) => s + g.count, 0);
+      const totalGroups = groups.length;
+      const repeatGroups = groups.filter(g => g.isRepeat).length;
+      const newGroups = totalGroups - repeatGroups;
+      const totalPaid = groups.reduce((s, g) => s + g.paid, 0);
+      const totalComm = groups.reduce((s, g) => s + g.comm, 0);
+      const avgEffRate = totalPaid > 0 ? (totalComm / totalPaid) * 100 : 0;
+
+      document.getElementById('metaInfo').textContent = `${allOrders.length} total orders stored`;
+      document.getElementById('tableCount').textContent = `${totalGroups} group${totalGroups === 1 ? '' : 's'}`;
+
+      const kpis = [
+        { label: 'Total Orders', val: totalOrders.toLocaleString(), sub: dateVal === 'all' ? 'All uploaded days' : dateVal, cls: 'text-slate-900' },
+        { label: 'Groups (Last 4)', val: totalGroups.toLocaleString(), sub: 'Unique suffixes', cls: 'text-indigo-700' },
+        { label: 'Repeat Groups', val: repeatGroups.toLocaleString(), sub: 'Returning / Multi-order', cls: 'text-violet-700' },
+        { label: 'New Groups', val: newGroups.toLocaleString(), sub: 'Single / First-time', cls: 'text-emerald-700' },
+        { label: 'Buyer Paid', val: `$${totalPaid.toFixed(2)}`, sub: 'USD settled', cls: 'text-slate-900' },
+        { label: 'Est. Commission', val: `$${totalComm.toFixed(2)}`, sub: `${avgEffRate.toFixed(2)}% avg rate`, cls: 'text-teal-700' },
+      ];
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+        <div class="card-3d p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div>
+          <div class="text-xl md:text-2xl font-extrabold mt-1 ${k.cls}">${k.val}</div>
+          <div class="text-[11px] font-medium text-slate-400 mt-0.5">${k.sub}</div>
+        </div>
+      `).join('');
+
+      // Table body
+      const tbody = document.getElementById('groupTableBody');
+      if (groups.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-semibold">No matching groups found. Try clearing filters or uploading a CSV.</td></tr>`;
+      } else {
+        tbody.innerHTML = groups.map(g => {
+          const badgeCls = g.userBadge === 'Returning'
+            ? 'bg-purple-50 text-purple-700 border-purple-200'
+            : g.userBadge === 'Repeat (Same Day)'
+              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          return `
+            <tr data-group="${escapeHtml(g.group)}" class="hover:bg-indigo-50/40 cursor-pointer transition-colors">
+              <td class="py-3 px-4 font-extrabold text-slate-900">••••${escapeHtml(g.group)}</td>
+              <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeCls}">${g.userBadge}</span></td>
+              <td class="py-3 px-3 text-right font-extrabold text-slate-900">${g.count}</td>
+              <td class="py-3 px-3 text-right font-semibold text-slate-700">$${g.paid.toFixed(2)}</td>
+              <td class="py-3 px-3 text-right font-extrabold text-teal-700">$${g.comm.toFixed(2)}</td>
+              <td class="py-3 px-3 text-right text-slate-500 font-semibold">${g.avgRate.toFixed(2)}%</td>
+              <td class="py-3 px-3">${g.regionsArr.map(r => `<span class="inline-block mr-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(r)}</span>`).join('')}</td>
+              <td class="py-3 px-4 text-xs text-slate-500 font-medium">${escapeHtml(g.daysArr.join(', '))}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      tbody.querySelectorAll('tr[data-group]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const grp = tr.getAttribute('data-group');
+          const rec = groups.find(x => x.group === grp);
+          if (rec) openDetailModal(rec);
+        });
+      });
+
+      renderCharts(groups);
+      window.__currentGroups = groups;
+    }
+
+    function renderCharts(groups) {
+      const top = groups.slice(0, 12);
+      const ctxG = document.getElementById('groupChart').getContext('2d');
+      if (groupChartInst) groupChartInst.destroy();
+      groupChartInst = new Chart(ctxG, {
+        type: 'bar',
+        data: {
+          labels: top.map(g => '••' + g.group),
+          datasets: [
+            {
+              label: 'Orders',
+              data: top.map(g => g.count),
+              backgroundColor: 'rgba(99, 102, 241, 0.85)',
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Commission ($)',
+              data: top.map(g => g.comm),
+              backgroundColor: 'rgba(20, 184, 166, 0.85)',
+              borderRadius: 6,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: {
+            y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Orders' } },
+            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'USD ($)' } }
+          }
+        }
+      });
+
+      const regMap = new Map();
+      for (const g of groups) {
+        for (const o of g.orders) {
+          regMap.set(o.reg, (regMap.get(o.reg) || 0) + 1);
+        }
+      }
+      const regEntries = [...regMap.entries()].sort((a, b) => b[1] - a[1]);
+      document.getElementById('regionSummaryBadge').textContent = `${regEntries.length} region${regEntries.length === 1 ? '' : 's'}`;
+
+      const ctxR = document.getElementById('regionChart').getContext('2d');
+      if (regionChartInst) regionChartInst.destroy();
+      regionChartInst = new Chart(ctxR, {
+        type: 'doughnut',
+        data: {
+          labels: regEntries.map(e => e[0]),
+          datasets: [{
+            data: regEntries.map(e => e[1]),
+            backgroundColor: ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#3b82f6', '#8b5cf6']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function openDetailModal(rec) {
+      document.getElementById('modalTitle').textContent = `Group ••••${rec.group} — ${rec.count} Order${rec.count === 1 ? '' : 's'}`;
+      document.getElementById('modalSub').textContent = `${rec.userBadge} • Buyer Paid: $${rec.paid.toFixed(2)} • Est. Commission: $${rec.comm.toFixed(2)} (${rec.avgRate.toFixed(2)}%)`;
+      document.getElementById('modalTableBody').innerHTML = rec.orders.map(o => `
+        <tr>
+          <td class="py-2 px-2 whitespace-nowrap text-slate-500">${escapeHtml(o.t || o.d)}</td>
+          <td class="py-2 px-2 font-mono text-[11px] text-slate-800">${escapeHtml(o.o)}</td>
+          <td class="py-2 px-2 text-slate-700 max-w-xs truncate" title="${escapeHtml(o.title)}">${escapeHtml(o.title)}</td>
+          <td class="py-2 px-2 font-bold text-slate-600">${escapeHtml(o.reg)}</td>
+          <td class="py-2 px-2 text-right font-semibold">$${o.paid.toFixed(2)}</td>
+          <td class="py-2 px-2 text-right font-bold text-teal-700">$${o.comm.toFixed(2)}</td>
+          <td class="py-2 px-2 text-right text-slate-500">${escapeHtml(o.rate)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function copyDailySummary() {
+      const groups = window.__currentGroups || [];
+      const dateVal = document.getElementById('dateFilter').value || 'all';
+      const totalOrders = groups.reduce((s, g) => s + g.count, 0);
+      const repeatCount = groups.filter(g => g.isRepeat).length;
+      const newCount = groups.length - repeatCount;
+      const totalPaid = groups.reduce((s, g) => s + g.paid, 0);
+      const totalComm = groups.reduce((s, g) => s + g.comm, 0);
+      const lines = [
+        `Ali Order Pro — Affiliate Report (${dateVal === 'all' ? 'All Days' : dateVal})`,
+        `Orders: ${totalOrders} | Groups (Last 4): ${groups.length}`,
+        `Repeat/Returning: ${repeatCount} | New: ${newCount}`,
+        `Buyer Paid: $${totalPaid.toFixed(2)} | Est. Commission: $${totalComm.toFixed(2)}`,
+        ``,
+        `Top Groups:`
+      ];
+      groups.slice(0, 10).forEach(g => {
+        lines.push(`• ••••${g.group} (${g.userBadge}): ${g.count} orders | Paid $${g.paid.toFixed(2)} | Comm $${g.comm.toFixed(2)}`);
+      });
+      const text = lines.join('\n');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(fallback);
+      else fallback();
+      showToast('Daily summary copied! Ready to paste in WhatsApp/Telegram.');
+    }
+
+    function exportGroupsCsv() {
+      const groups = window.__currentGroups || [];
+      const header = ['GroupLast4', 'UserType', 'Orders', 'BuyerPaidUSD', 'EstCommissionUSD', 'AvgRatePct', 'Regions', 'ActiveDays'];
+      const rows = groups.map(g => [
+        g.group, g.userBadge, g.count, g.paid.toFixed(2), g.comm.toFixed(2), g.avgRate.toFixed(2),
+        g.regionsArr.join('|'), g.daysArr.join('|')
+      ]);
+      const csvText = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ali-affiliate-groups-${document.getElementById('dateFilter').value || 'all'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Grouped CSV exported!');
+    }
+
+    // Wire events
+    document.getElementById('csvInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) handleCsvFile(f);
+      e.target.value = '';
+    });
+    const dz = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drop-active'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drop-active'); }));
+    dz.addEventListener('drop', e => { const f = e.dataTransfer?.files?.[0]; if (f) handleCsvFile(f); });
+
+    ['dateFilter', 'regionFilter', 'typeFilter'].forEach(id => document.getElementById(id).addEventListener('change', render));
+    document.getElementById('searchInput').addEventListener('input', render);
+    document.getElementById('copySummaryBtn').addEventListener('click', copyDailySummary);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportGroupsCsv);
+    document.getElementById('closeModalBtn').addEventListener('click', () => document.getElementById('detailModal').classList.add('hidden'));
+    document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id === 'detailModal') e.currentTarget.classList.add('hidden'); });
+
+    document.getElementById('clearBtn').addEventListener('click', () => document.getElementById('resetModal').classList.remove('hidden'));
+    document.getElementById('cancelResetBtn').addEventListener('click', () => document.getElementById('resetModal').classList.add('hidden'));
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      allOrders = SEED_ORDERS.slice();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      document.getElementById('resetModal').classList.add('hidden');
+      refreshFilterOptions();
+      render();
+      showToast('Local data cleared (0 orders).');
+    });
+
+
+    // === Cloudflare Worker Auto Sync (/tracker) ===
+    const SYNC_CFG_KEY = 'aop_affiliate_sync_cfg_v1';
+    function loadSyncCfg() {
+      try {
+        const raw = localStorage.getItem(SYNC_CFG_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { url: 'https://ali-order-pro-api.muhammadshazab402.workers.dev', pin: '' };
+    }
+    function saveSyncCfg(cfg) {
+      try { localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
+    }
+    function setSyncIndicator(state, label) {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncBtnLabel');
+      const st = document.getElementById('syncStatusText');
+      if (dot) {
+        dot.className = 'w-2 h-2 rounded-full ' + (
+          state === 'ok' ? 'bg-emerald-500' : state === 'err' ? 'bg-rose-500' : state === 'busy' ? 'bg-amber-400 animate-pulse' : 'bg-slate-400'
+        );
+      }
+      if (txt) txt.textContent = label || 'Cloud Sync';
+      if (st && label) st.textContent = label;
+    }
+    function mergeOrdersList(remoteOrders) {
+      const map = new Map();
+      allOrders.forEach(o => { if (o && o.k) map.set(o.k, o); });
+      let added = 0;
+      (Array.isArray(remoteOrders) ? remoteOrders : []).forEach(o => {
+        if (o && o.k && !map.has(o.k)) { map.set(o.k, o); added++; }
+      });
+      allOrders = [...map.values()];
+      saveOrders();
+      return added;
+    }
+    async function pullFromCloud(silent = false) {
+      const cfg = loadSyncCfg();
+      if (!cfg.url || !cfg.pin) return false;
+      const base = cfg.url.replace(/\/+$/, '');
+      setSyncIndicator('busy', 'Syncing...');
+      try {
+        const res = await fetch(`${base}/tracker?key=${encodeURIComponent(cfg.pin)}`, { method: 'GET' });
+        if (!res.ok) throw new Error(res.status === 401 ? 'Wrong PIN' : `HTTP ${res.status}`);
+        const data = await res.json();
+        const added = mergeOrdersList(data.orders || []);
+        refreshFilterOptions();
+        render();
+        setSyncIndicator('ok', `Synced (${allOrders.length})`);
+        if (!silent) showToast(`Pulled from cloud: ${added} new order${added === 1 ? '' : 's'} merged.`);
+        return true;
+      } catch (err) {
+        setSyncIndicator('err', `Sync error`);
+        const st = document.getElementById('syncStatusText');
+        if (st) st.textContent = `Could not sync: ${err.message || 'Network error'}`;
+        if (!silent) showToast(`Cloud pull failed: ${err.message || 'Check Worker/PIN'}`);
+        return false;
+      }
+    }
+    async function pushToCloud(silent = false) {
+      const cfg = loadSyncCfg();
+      if (!cfg.url || !cfg.pin) return false;
+      const base = cfg.url.replace(/\/+$/, '');
+      setSyncIndicator('busy', 'Saving...');
+      try {
+        const res = await fetch(`${base}/tracker?key=${encodeURIComponent(cfg.pin)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orders: allOrders })
+        });
+        if (!res.ok) throw new Error(res.status === 401 ? 'Wrong PIN' : `HTTP ${res.status}`);
+        const data = await res.json();
+        if (Array.isArray(data.orders)) {
+          mergeOrdersList(data.orders);
+          refreshFilterOptions();
+          render();
+        }
+        setSyncIndicator('ok', `Synced (${allOrders.length})`);
+        if (!silent) showToast(`Cloud updated! ${allOrders.length} orders synced across devices.`);
+        return true;
+      } catch (err) {
+        setSyncIndicator('err', 'Sync error');
+        const st = document.getElementById('syncStatusText');
+        if (st) st.textContent = `Could not save to cloud: ${err.message || 'Network error'}`;
+        if (!silent) showToast(`Cloud push failed: ${err.message || 'Check Worker/PIN'}`);
+        return false;
+      }
+    }
+
+    document.getElementById('syncBtn').addEventListener('click', () => {
+      const cfg = loadSyncCfg();
+      document.getElementById('syncUrlInput').value = cfg.url || 'https://ali-order-pro-api.muhammadshazab402.workers.dev';
+      document.getElementById('syncPinInput').value = cfg.pin || '';
+      document.getElementById('syncModal').classList.remove('hidden');
+    });
+    document.getElementById('closeSyncBtn').addEventListener('click', () => document.getElementById('syncModal').classList.add('hidden'));
+    document.getElementById('syncModal').addEventListener('click', e => { if (e.target.id === 'syncModal') e.currentTarget.classList.add('hidden'); });
+    document.getElementById('pullSyncBtn').addEventListener('click', () => {
+      saveSyncCfg({ url: document.getElementById('syncUrlInput').value.trim(), pin: document.getElementById('syncPinInput').value.trim() });
+      pullFromCloud(false);
+    });
+    document.getElementById('pushSyncBtn').addEventListener('click', () => {
+      saveSyncCfg({ url: document.getElementById('syncUrlInput').value.trim(), pin: document.getElementById('syncPinInput').value.trim() });
+      pushToCloud(false);
+    });
+    document.getElementById('disconnectSyncBtn').addEventListener('click', () => {
+      saveSyncCfg({ url: document.getElementById('syncUrlInput').value.trim(), pin: '' });
+      document.getElementById('syncPinInput').value = '';
+      setSyncIndicator('idle', 'Cloud Sync');
+      showToast('Cloud sync disconnected. Data stays local.');
+    });
+
+    // Auto-pull on startup if PIN is saved
+    const initSyncCfg = loadSyncCfg();
+
+
+
+    // === Private PIN Lock Screen ===
+    function unlockAppUI() {
+      const ls = document.getElementById('pinLockScreen');
+      const main = document.getElementById('appMainWrap');
+      if (ls) ls.classList.add('hidden');
+      if (main) main.classList.remove('hidden');
+      refreshFilterOptions();
+      render();
+    }
+    function lockAppUI() {
+      const ls = document.getElementById('pinLockScreen');
+      const main = document.getElementById('appMainWrap');
+      if (main) main.classList.add('hidden');
+      if (ls) ls.classList.remove('hidden');
+      const errEl = document.getElementById('pinUnlockError');
+      if (errEl) errEl.classList.add('hidden');
+      const inp = document.getElementById('pinUnlockInput');
+      if (inp) inp.value = '';
+    }
+    async function verifyAndUnlock(pin) {
+      const errEl = document.getElementById('pinUnlockError');
+      const btn = document.getElementById('pinUnlockBtn');
+      const base = (loadSyncCfg().url || 'https://ali-order-pro-api.muhammadshazab402.workers.dev').replace(/\/+$/, '');
+      if (!pin) {
+        if (errEl) { errEl.textContent = 'Please enter your PIN.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+      if (errEl) errEl.classList.add('hidden');
+      try {
+        const res = await fetch(`${base}/tracker?key=${encodeURIComponent(pin)}`, { method: 'GET' });
+        if (res.status === 401) throw new Error('Wrong PIN — access denied.');
+        if (!res.ok) throw new Error(`Server error (HTTP ${res.status})`);
+        const data = await res.json();
+        saveSyncCfg({ url: base, pin });
+        allOrders = Array.isArray(data.orders) ? data.orders : [];
+        saveOrders();
+        setSyncIndicator('ok', `Synced (${allOrders.length})`);
+        unlockAppUI();
+      } catch (err) {
+        if (errEl) { errEl.textContent = err.message || 'Could not connect to server.'; errEl.classList.remove('hidden'); }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Unlock Dashboard'; }
+      }
+    }
+    document.getElementById('pinUnlockForm').addEventListener('submit', e => {
+      e.preventDefault();
+      verifyAndUnlock((document.getElementById('pinUnlockInput').value || '').trim());
+    });
+    document.getElementById('lockBtn').addEventListener('click', () => {
+      const cfg = loadSyncCfg();
+      saveSyncCfg({ url: cfg.url, pin: '' });
+      allOrders = [];
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      setSyncIndicator('idle', 'Cloud Sync');
+      lockAppUI();
+    });
+
+    // Startup check: auto-unlock only if saved PIN verifies
+    const savedInit = loadSyncCfg();
+    if (savedInit.pin) {
+      verifyAndUnlock(savedInit.pin);
+    } else {
+      lockAppUI();
+    }
+
+  </script>
+</body>
+</html>
