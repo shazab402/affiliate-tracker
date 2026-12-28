@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ali Order Pro — Affiliate Daily Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+      color: #0f172a;
+    }
+    .card-3d {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: 0 3px 0 #e2e8f0, 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+    .pill-3d {
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 2px 0 #e2e8f0, 0 3px 8px rgba(15, 23, 42, 0.06);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pill-3d:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 #cbd5e1, 0 8px 14px rgba(15, 23, 42, 0.10);
+    }
+    .pill-3d:active {
+      transform: translateY(1px);
+    }
+    .pill-primary {
+      border-radius: 999px;
+      border: 1px solid #4f46e5;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      color: #fff;
+      box-shadow: 0 2.5px 0 #4338ca, 0 6px 14px rgba(99, 102, 241, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pill-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 #4338ca, 0 10px 18px rgba(99, 102, 241, 0.34);
+    }
+    .pill-emerald {
+      border-radius: 999px;
+      border: 1px solid #0d9488;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #fff;
+      box-shadow: 0 2.5px 0 #0f766e, 0 6px 14px rgba(13, 148, 136, 0.24);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pill-emerald:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 #0f766e, 0 10px 18px rgba(13, 148, 136, 0.32);
+    }
+    .drop-active {
+      border-color: #6366f1 !important;
+      background: #eef2ff !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <header class="card-3d p-4 md:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-extrabold text-lg shrink-0" style="background:linear-gradient(135deg,#6366f1,#7c3aed);box-shadow:0 2px 0 #4338ca;">A</div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg md:text-xl font-extrabold tracking-tight text-slate-900">Ali Order Pro — Affiliate Daily Tracker</h1>
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700">Last-4-Digit Groups</span>
+          </div>
+          <p class="text-xs md:text-sm text-slate-500">Daily AliExpress CSV upload karein — repeat vs new groups, buyer paid aur commission turant track karein.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label id="dropZone" class="pill-primary px-4 py-2 text-xs md:text-sm font-bold cursor-pointer inline-flex items-center gap-2">
+          <span>+ Upload CSV</span>
+          <input id="csvInput" type="file" accept=".csv,text/csv" class="hidden" />
+        </label>
+        <button id="copySummaryBtn" type="button" class="pill-emerald px-4 py-2 text-xs md:text-sm font-bold inline-flex items-center gap-1.5">
+          <span>Copy Daily Summary</span>
+        </button>
+        <button id="exportCsvBtn" type="button" class="pill-3d px-3.5 py-2 text-xs md:text-sm font-bold text-slate-700">
+          Export Groups CSV
+        </button>
+        <button id="clearBtn" type="button" class="pill-3d px-3.5 py-2 text-xs md:text-sm font-bold text-rose-600 border-rose-200">
+          Reset Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-sm font-bold text-white shadow-lg" style="background:linear-gradient(135deg,#0f172a,#334155);"></div>
+
+    <!-- Filters Bar -->
+    <section class="card-3d p-3.5 flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Date</span>
+        <select id="dateFilter" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm font-semibold text-slate-800"></select>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Region</span>
+        <select id="regionFilter" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm font-semibold text-slate-800"></select>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Group Type</span>
+        <select id="typeFilter" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm font-semibold text-slate-800">
+          <option value="all">All Groups</option>
+          <option value="repeat">Repeat (Multi-order / Multi-day)</option>
+          <option value="new">New (First-time / Single)</option>
+        </select>
+      </div>
+      <input id="searchInput" type="search" placeholder="Search last 4 digits, order ID, product..." class="flex-1 min-w-[200px] px-3.5 py-1.5 rounded-full border border-slate-300 bg-white text-xs md:text-sm text-slate-800 outline-none focus:border-indigo-500" />
+      <span id="metaInfo" class="text-xs font-semibold text-slate-500 ml-auto"></span>
+    </section>
+
+    <!-- KPI Cards -->
+    <section id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></section>
+
+    <!-- Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="card-3d p-4 lg:col-span-2">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-slate-800">Orders &amp; Commission by Group (Last 4 Digits)</h2>
+          <span class="text-xs font-semibold text-slate-500">Top 12 Groups</span>
+        </div>
+        <div class="relative h-72">
+          <canvas id="groupChart"></canvas>
+        </div>
+      </div>
+      <div class="card-3d p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-slate-800">Orders by Region</h2>
+          <span id="regionSummaryBadge" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">—</span>
+        </div>
+        <div class="relative h-72">
+          <canvas id="regionChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Group Breakdown Table -->
+    <section class="card-3d overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm md:text-base font-extrabold text-slate-900">Group Breakdown (Order ID Last 4 Digits)</h2>
+          <p class="text-xs text-slate-500">Click any group row to inspect all orders inside that group. History persists in browser storage.</p>
+        </div>
+        <span id="tableCount" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">0 groups</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs md:text-sm">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[11px] font-extrabold tracking-wider border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4">Group (Last 4)</th>
+              <th class="py-3 px-3">User Type</th>
+              <th class="py-3 px-3 text-right">Orders</th>
+              <th class="py-3 px-3 text-right">Buyer Paid</th>
+              <th class="py-3 px-3 text-right">Est. Commission</th>
+              <th class="py-3 px-3 text-right">Avg Rate</th>
+              <th class="py-3 px-3">Regions</th>
+              <th class="py-3 px-4">Active Days</th>
+            </tr>
+          </thead>
+          <tbody id="groupTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Daily Trend Tip -->
+    <footer class="text-center text-xs text-slate-500 py-2">
+      Repeat detection tracks across uploaded days (multi-day = Returning User; same-day multiple orders = Repeat Same-Day). Data stays locally in your browser.
+    </footer>
+  </div>
+
+  <!-- Order Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-3d w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">Group Orders</h3>
+          <p id="modalSub" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeModalBtn" type="button" class="pill-3d px-3 py-1 text-xs font-bold text-slate-700">Close ✕</button>
+      </div>
+      <div class="overflow-auto p-4">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-extrabold border-b border-slate-200">
+            <tr>
+              <th class="py-2 px-2">Time</th>
+              <th class="py-2 px-2">Order ID</th>
+              <th class="py-2 px-2">Product</th>
+              <th class="py-2 px-2">Region</th>
+              <th class="py-2 px-2 text-right">Paid</th>
+              <th class="py-2 px-2 text-right">Comm</th>
+              <th class="py-2 px-2 text-right">Rate</th>
+            </tr>
+          </thead>
+          <tbody id="modalTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-3d w-full max-w-sm p-5 space-y-4">
+      <h3 class="text-base font-extrabold text-slate-900">Reset saved history?</h3>
+      <p class="text-xs text-slate-600">This restores the initial uploaded sample (76 orders from 2026-12-28) and clears any extra days added in this browser.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="pill-3d px-3.5 py-1.5 text-xs font-bold text-slate-700">Cancel</button>
+        <button id="confirmResetBtn" type="button" class="pill-primary px-4 py-1.5 text-xs font-bold" style="background:linear-gradient(135deg,#ef4444,#dc2626);border-color:#dc2626;box-shadow:0 2px 0 #991b1b;">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'aop_affiliate_daily_orders_v1';
+    const SEED_ORDERS = [{"k": "3078590565415024", "d": "2026-12-28", "t": "2026-12-28 10:42:04", "o": "3078590565405024", "g": "5024", "title": "Laptop Inner Bag 11/13/14/15/16/17 Inch Computer Bag Protective Cover, Front Pocket Can Ho", "url": "https://www.aliexpress.com/item/1005006962654683.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.29, "comm": 0.23, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078591683265024", "d": "2026-12-28", "t": "2026-12-28 10:42:04", "o": "3078591683255024", "g": "5024", "title": "For Samsung Galaxy Tab A7 Lite A8 A9+ A11+ 8.7 10.5 11 T220 T500 T505 X110 X210 X130 X230 ", "url": "https://www.aliexpress.com/item/1005012631007232.html", "st": "Completed Payments", "rate": "7.0%", "paid": 6.15, "comm": 0.43, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078940122755024", "d": "2026-12-28", "t": "2026-12-28 10:42:04", "o": "3078940122745024", "g": "5024", "title": "1pc Reusable Silicone Air Fryer Liner—Foldable, Non-stick Baking Mat—Heat Resistant, Kitch", "url": "https://www.aliexpress.com/item/1005010539311537.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.78, "comm": 0.19, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078590807065024", "d": "2026-12-28", "t": "2026-12-28 10:42:03", "o": "3078590807055024", "g": "5024", "title": "PD25W Type C Super Fast Charging Mobile Phone Foldable Charger For Iphone 17 16 Samsung PO", "url": "https://www.aliexpress.com/item/1005012434359253.html", "st": "Completed Payments", "rate": "9.0%", "paid": 3.36, "comm": 0.3, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078773141065024", "d": "2026-12-28", "t": "2026-12-28 10:42:03", "o": "3078773141055024", "g": "5024", "title": "Water Sensory Play Mat Thickened Inflatable Water Mat For Cat And Dog Pet Playmat With Fis", "url": "https://www.aliexpress.com/item/1005007216255541.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.68, "comm": 0.25, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078773301475024", "d": "2026-12-28", "t": "2026-12-28 10:42:02", "o": "3078773301465024", "g": "5024", "title": "Car Start Button Cover Rocker Automotive Interior Accessory Retro Joystick Decoration Univ", "url": "https://www.aliexpress.com/item/1005009750441599.html", "st": "Completed Payments", "rate": "1.0%", "paid": 5.13, "comm": 0.05, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079346870565024", "d": "2026-12-28", "t": "2026-12-28 10:42:02", "o": "3079346870555024", "g": "5024", "title": "Delicate Liquid Silicone Camera Lens Protector Cases For S23 S24 S25 FE For Samsung Galaxy", "url": "https://www.aliexpress.com/item/1005008891000561.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.75, "comm": 0.12, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078590884045024", "d": "2026-12-28", "t": "2026-12-28 10:42:02", "o": "3078590884035024", "g": "5024", "title": "Professional Stainless Steel Egg Fried Ring Nonstick Round Pancake Mold", "url": "https://www.aliexpress.com/item/1005006860940879.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.63, "comm": 0.18, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078892995655024", "d": "2026-12-28", "t": "2026-12-28 10:42:01", "o": "3078892995645024", "g": "5024", "title": "Motion Plus Adapter Sensor for Nintendo Wii Console Remote Controller Accuracy Precision E", "url": "https://www.aliexpress.com/item/1005008264766381.html", "st": "Completed Payments", "rate": "7.0%", "paid": 5.51, "comm": 0.38, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078591281702916", "d": "2026-12-28", "t": "2026-12-28 10:32:25", "o": "3078591281692916", "g": "2916", "title": "Wireless Motion Sensor Lamp LED Night Light USB Type C Rechargeable Cabinet Lamp for Kitch", "url": "https://www.aliexpress.com/item/1005008145012090.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.16, "comm": 0.29, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078590328355024", "d": "2026-12-28", "t": "2026-12-28 10:10:35", "o": "3078590328345024", "g": "5024", "title": "Replacement IR Remote for Sharp Aquos TVs - Model SHWRMC0115, SHWRMC0121, DH-2086, DH-2087", "url": "https://www.aliexpress.com/item/1005012575337947.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.99, "comm": 0.2, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078891956685024", "d": "2026-12-28", "t": "2026-12-28 10:10:35", "o": "3078891956675024", "g": "5024", "title": "Delicate Liquid Silicone Camera Lens Protector Cases For S23 S24 S25 FE For Samsung Galaxy", "url": "https://www.aliexpress.com/item/1005008891000561.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.76, "comm": 0.12, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078939809455024", "d": "2026-12-28", "t": "2026-12-28 10:10:34", "o": "3078939809445024", "g": "5024", "title": "Motion Plus Adapter Sensor for Nintendo Wii Console Remote Controller Accuracy Precision E", "url": "https://www.aliexpress.com/item/1005008264766381.html", "st": "Completed Payments", "rate": "7.0%", "paid": 10.45, "comm": 0.73, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079210624905024", "d": "2026-12-28", "t": "2026-12-28 10:10:34", "o": "3079210624895024", "g": "5024", "title": "Short Cord 5V USB A C to Type C Multiple Charging Cable 4 in 1 Micro USB Splitter Adapter ", "url": "https://www.aliexpress.com/item/1005009342871206.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.48, "comm": 0.17, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078720332485024", "d": "2026-12-28", "t": "2026-12-28 10:10:33", "o": "3078720332475024", "g": "5024", "title": "Short Cord 5V USB A C to Type C Multiple Charging Cable 4 in 1 Micro USB Splitter Adapter ", "url": "https://www.aliexpress.com/item/1005009342871206.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.92, "comm": 0.34, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078719936905024", "d": "2026-12-28", "t": "2026-12-28 10:10:33", "o": "3078719936895024", "g": "5024", "title": "Short Cord 5V USB A C to Type C Multiple Charging Cable 4 in 1 Micro USB Splitter Adapter ", "url": "https://www.aliexpress.com/item/1005009342871206.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.92, "comm": 0.34, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078939969505024", "d": "2026-12-28", "t": "2026-12-28 10:10:33", "o": "3078939969495024", "g": "5024", "title": "Vention CAT8 Ethernet Cable 40Gbps 2000MHz CAT 8 Networking Cotton Braided Internet Lan Co", "url": "https://www.aliexpress.com/item/1005008317564351.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.0, "comm": 0.28, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078939961215024", "d": "2026-12-28", "t": "2026-12-28 10:10:32", "o": "3078939961205024", "g": "5024", "title": "HOT  Electric Milk Frother + Egg Beater Wireless Type-C Charging 3 Speeds Mini Handheld Fo", "url": "https://www.aliexpress.com/item/1005007651167183.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.78, "comm": 0.19, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078939487375024", "d": "2026-12-28", "t": "2026-12-28 10:10:32", "o": "3078939487365024", "g": "5024", "title": "2.4G Wireless Mouse 2.4Ghz Gaming Mouse 6D Optical Wireless Mouse Slim Mini Noiseless Mice", "url": "https://www.aliexpress.com/item/1005006383798622.html", "st": "Completed Payments", "rate": "3.0%", "paid": 2.3, "comm": 0.06, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078719053335024", "d": "2026-12-28", "t": "2026-12-28 10:10:32", "o": "3078719053325024", "g": "5024", "title": "for Dyson AM04 AM05 air purifier hot and cold bladeless fan remote control spare parts", "url": "https://www.aliexpress.com/item/1005005076548722.html", "st": "Completed Payments", "rate": "1.0%", "paid": 2.18, "comm": 0.02, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079210788825024", "d": "2026-12-28", "t": "2026-12-28 10:10:31", "o": "3079210788815024", "g": "5024", "title": "Healing Bracelet Healing Black Gallstone Bracelet Hematite Bracelet Elastic For Workplace ", "url": "https://www.aliexpress.com/item/1005009562917189.html", "st": "Completed Payments", "rate": "1.0%", "paid": 4.06, "comm": 0.04, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078772420355024", "d": "2026-12-28", "t": "2026-12-28 10:10:31", "o": "3078772420345024", "g": "5024", "title": "PD25W Type C Super Fast Charging Mobile Phone Foldable Charger For Iphone 17 16 Samsung PO", "url": "https://www.aliexpress.com/item/1005012434359253.html", "st": "Completed Payments", "rate": "9.0%", "paid": 3.36, "comm": 0.3, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078892110482916", "d": "2026-12-28", "t": "2026-12-28 09:53:31", "o": "3078892110472916", "g": "2916", "title": "Casual Wallet For Men Leather Short Hasp Man Wallets Durable Coin Pouch Male Slim Bifold P", "url": "https://www.aliexpress.com/item/1005006863660846.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.35, "comm": 0.23, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078892355142916", "d": "2026-12-28", "t": "2026-12-28 09:53:31", "o": "3078892355132916", "g": "2916", "title": "Copper Tape Double-Sided Conductive Copper foil tape for Stained Glass Conductive Tape for", "url": "https://www.aliexpress.com/item/1005009727601142.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.86, "comm": 0.13, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078892355152916", "d": "2026-12-28", "t": "2026-12-28 09:53:31", "o": "3078892355132916", "g": "2916", "title": "Copper Tape Double-Sided Conductive Copper foil tape for Stained Glass Conductive Tape for", "url": "https://www.aliexpress.com/item/1005009727601142.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.92, "comm": 0.2, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078589449322916", "d": "2026-12-28", "t": "2026-12-28 09:53:31", "o": "3078589449312916", "g": "2916", "title": "24pcs Long Almond Fake Nails White French Press on Nails Simple Full Cover Detachable Nail", "url": "https://www.aliexpress.com/item/1005006995455600.html", "st": "Completed Payments", "rate": "7.0%", "paid": 0.92, "comm": 0.06, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124775221864269", "d": "2026-12-28", "t": "2026-12-28 09:51:53", "o": "1124775221854269", "g": "4269", "title": "925 Sterling Silver Exquisite Multi-layer Ear Ring Jewelry Versatile Hoop Earrings For Wom", "url": "https://www.aliexpress.com/item/1005007949363211.html", "st": "Completed Payments", "rate": "8.0%", "paid": 4.56, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124841021274269", "d": "2026-12-28", "t": "2026-12-28 09:51:53", "o": "1124841021264269", "g": "4269", "title": "925 Sterling Silver Exquisite Multi-layer Ear Ring Jewelry Versatile Hoop Earrings For Wom", "url": "https://www.aliexpress.com/item/1005007949363211.html", "st": "Completed Payments", "rate": "8.0%", "paid": 4.56, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078719054975024", "d": "2026-12-28", "t": "2026-12-28 09:49:48", "o": "3078719054965024", "g": "5024", "title": "Motion Plus Adapter Sensor for Nintendo Wii Console Remote Controller Accuracy Precision E", "url": "https://www.aliexpress.com/item/1005008264766381.html", "st": "Completed Payments", "rate": "7.0%", "paid": 10.45, "comm": 0.73, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079210064565024", "d": "2026-12-28", "t": "2026-12-28 09:49:47", "o": "3079210064555024", "g": "5024", "title": "1pc 6-inch Handheld Mixer Mini Blender Silicone Stainless Steel Home Baking Tool for Whipp", "url": "https://www.aliexpress.com/item/1005010310746128.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.89, "comm": 0.13, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078719774695024", "d": "2026-12-28", "t": "2026-12-28 09:49:47", "o": "3078719774685024", "g": "5024", "title": "0.8cm Width Flat Shoelace Tennis Sneakers Shoe laces Quality Cotton Shoelaces 80/100/120/1", "url": "https://www.aliexpress.com/item/1005007058557300.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.18, "comm": 0.08, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078771867975024", "d": "2026-12-28", "t": "2026-12-28 09:49:46", "o": "3078771867965024", "g": "5024", "title": "Mini Thermos Cup Stainless Steel Pocket Cup Portable Vacuum Flasks Keeps Cold and Heat The", "url": "https://www.aliexpress.com/item/1005012218295443.html", "st": "Completed Payments", "rate": "7.0%", "paid": 5.26, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078719851045024", "d": "2026-12-28", "t": "2026-12-28 09:49:46", "o": "3078719851025024", "g": "5024", "title": "XEIJAYI 15ML Cat Eye Nail Polish Gel Phototherapeutic Gel Soak Off Nail Magnetic Gel Polis", "url": "https://www.aliexpress.com/item/1005008827370645.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.57, "comm": 0.18, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078719851035024", "d": "2026-12-28", "t": "2026-12-28 09:49:46", "o": "3078719851025024", "g": "5024", "title": "XEIJAYI 15ML Cat Eye Nail Polish Gel Phototherapeutic Gel Soak Off Nail Magnetic Gel Polis", "url": "https://www.aliexpress.com/item/1005008827370645.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.09, "comm": 0.21, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079051178902916", "d": "2026-12-28", "t": "2026-12-28 09:29:21", "o": "3079051178892916", "g": "2916", "title": "100W USB to Type C Fast Charging  90° Elbow Data Cable PD USB C Super Charging Game Cable ", "url": "https://www.aliexpress.com/item/1005011846307990.html", "st": "Completed Payments", "rate": "9.0%", "paid": 2.25, "comm": 0.2, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078939003622916", "d": "2026-12-28", "t": "2026-12-28 09:29:21", "o": "3078939003612916", "g": "2916", "title": "MUQZI 100mm Long Seatpot Shim 22.2 25.4 27.2 31.8 33.9 to 28.6 30 30.4 30.9 31.6 31.8 33.9", "url": "https://www.aliexpress.com/item/1005006641856329.html", "st": "Completed Payments", "rate": "1.0%", "paid": 2.96, "comm": 0.02, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079209982952916", "d": "2026-12-28", "t": "2026-12-28 09:29:21", "o": "3079209982942916", "g": "2916", "title": "Water Bottle With Time Marker Leak Proof Sport Drinking Bottles Outdoor Sports Water Bottl", "url": "https://www.aliexpress.com/item/1005006873201154.html", "st": "Completed Payments", "rate": "1.0%", "paid": 2.74, "comm": 0.02, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079344876752916", "d": "2026-12-28", "t": "2026-12-28 09:29:21", "o": "3079344876742916", "g": "2916", "title": "6 Colors Crystal Glass Rose Flower Figurines Craft Valentine's Day Favors X'mas Lovers' Gi", "url": "https://www.aliexpress.com/item/1005005790671911.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.07, "comm": 0.28, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078938844532916", "d": "2026-12-28", "t": "2026-12-28 09:29:20", "o": "3078938844522916", "g": "2916", "title": "38mm DIY Bead Chain Kit For Window Curtains Roller Blind Repair Kit With Clutch Bracket Ch", "url": "https://www.aliexpress.com/item/1005012910477419.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.83, "comm": 0.26, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078938763042916", "d": "2026-12-28", "t": "2026-12-28 09:29:20", "o": "3078938763032916", "g": "2916", "title": "4Pcs HD / Matte Lens Fibre Base Protective Film For iPhone 18 17 Pro Max Transparent Fiber", "url": "https://www.aliexpress.com/item/1005012806959350.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.46, "comm": 0.1, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079051813262916", "d": "2026-12-28", "t": "2026-12-28 09:29:20", "o": "3079051813252916", "g": "2916", "title": "LED Fairy Light Phone App Remote Control WS2812B RGB LED String DIY Smart IC Addressable D", "url": "https://www.aliexpress.com/item/1005007355457521.html", "st": "Completed Payments", "rate": "7.0%", "paid": 6.9, "comm": 0.48, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078718976022916", "d": "2026-12-28", "t": "2026-12-28 09:29:19", "o": "3078718976012916", "g": "2916", "title": "1 Pair Non-slip Crampons Ice Grip ice snow route camping Outdoor Sports Shoe Cover Walk Tr", "url": "https://www.aliexpress.com/item/4000689678428.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.05, "comm": 0.28, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078938687152916", "d": "2026-12-28", "t": "2026-12-28 09:29:19", "o": "3078938687142916", "g": "2916", "title": "100W USB to Type C Fast Charging  90° Elbow Data Cable PD USB C Super Charging Game Cable ", "url": "https://www.aliexpress.com/item/1005011846307990.html", "st": "Completed Payments", "rate": "9.0%", "paid": 2.3, "comm": 0.2, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079345432952916", "d": "2026-12-28", "t": "2026-12-28 09:29:19", "o": "3079345432942916", "g": "2916", "title": "Large Silicone Bathtub Stopper Leakage-proof Drain Cover Sink Hair Stopper Tub Flat Plug S", "url": "https://www.aliexpress.com/item/1005005315347197.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.07, "comm": 0.07, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079345273652916", "d": "2026-12-28", "t": "2026-12-28 09:29:18", "o": "3079345273642916", "g": "2916", "title": "Christmas Door Mat Red Santa Claus Outdoor and indoor Gingerbread Man Carpet  New Year 202", "url": "https://www.aliexpress.com/item/1005009982309946.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.5, "comm": 0.24, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078891474112916", "d": "2026-12-28", "t": "2026-12-28 09:29:18", "o": "3078891474102916", "g": "2916", "title": "Music Chime Mexico Angel Ball Caller Locket Necklace Antique Vintage Pregnancy Essential O", "url": "https://www.aliexpress.com/item/4000093349545.html", "st": "Completed Payments", "rate": "1.0%", "paid": 1.61, "comm": 0.01, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078718892792916", "d": "2026-12-28", "t": "2026-12-28 09:29:18", "o": "3078718892782916", "g": "2916", "title": "6/12pcs Anti Slip Strips Transparent Shower Stickers Bath Safety Strips Non Slip Strips fo", "url": "https://www.aliexpress.com/item/1005006186110002.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.09, "comm": 0.21, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078891634602916", "d": "2026-12-28", "t": "2026-12-28 09:29:17", "o": "3078891634592916", "g": "2916", "title": "Mini 60X Microscope LED Jewelry Loupe UV Currency Detector Portable Magnifier Magnifying E", "url": "https://www.aliexpress.com/item/1005008487789865.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.88, "comm": 0.2, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078891474512916", "d": "2026-12-28", "t": "2026-12-28 09:29:17", "o": "3078891474502916", "g": "2916", "title": "Large Silicone Bathtub Stopper Leakage-proof Drain Cover Sink Hair Stopper Tub Flat Plug S", "url": "https://www.aliexpress.com/item/1005005315347197.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.07, "comm": 0.07, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078589766942916", "d": "2026-12-28", "t": "2026-12-28 09:29:17", "o": "3078589766932916", "g": "2916", "title": "Mini LED Flashlight Magnetic COB Outdoor Camping Pocket Work Light 800 Lumens USB Recharge", "url": "https://www.aliexpress.com/item/1005007129406503.html", "st": "Completed Payments", "rate": "7.0%", "paid": 7.28, "comm": 0.5, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079051650952916", "d": "2026-12-28", "t": "2026-12-28 09:29:16", "o": "3079051650942916", "g": "2916", "title": "5M/Roll Realistic Wood Grain Repair Adhensive Duct Tape Floor Furniture Renovation Skirtin", "url": "https://www.aliexpress.com/item/1005009767930212.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.1, "comm": 0.21, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078891470052916", "d": "2026-12-28", "t": "2026-12-28 09:29:16", "o": "3078891470042916", "g": "2916", "title": "Large Silicone Bathtub Stopper Leakage-proof Drain Cover Sink Hair Stopper Tub Flat Plug S", "url": "https://www.aliexpress.com/item/1005005315347197.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.07, "comm": 0.07, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079210140113256", "d": "2026-12-28", "t": "2026-12-28 09:01:48", "o": "3079210140103256", "g": "3256", "title": "New UNO FIFA Football Edition Card Game Sports Themed Family Night Party Game Toy Birthday", "url": "https://www.aliexpress.com/item/1005013688175294.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.21, "comm": 0.22, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078589206763256", "d": "2026-12-28", "t": "2026-12-28 09:01:47", "o": "3078589206753256", "g": "3256", "title": "1set RC Car Drift Remote Control Car Shell Strong Magnet Stealth Body Post Contact Shell C", "url": "https://www.aliexpress.com/item/1005006213129293.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.19, "comm": 0.22, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079345593233256", "d": "2026-12-28", "t": "2026-12-28 09:01:47", "o": "3079345593223256", "g": "3256", "title": "Colour Dictionary Taisho Showa Era Color Manual Notebook CMYK Color  Art Book Drawing Refe", "url": "https://www.aliexpress.com/item/1005013618830261.html", "st": "Completed Payments", "rate": "7.0%", "paid": 16.22, "comm": 1.13, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079345350889555", "d": "2026-12-28", "t": "2026-12-28 08:52:02", "o": "3079345350879555", "g": "9555", "title": "New Men's Warm Gloves for Winter Touch Screen Plus Velvet Thickened Cold-Proof and Warm Wo", "url": "https://www.aliexpress.com/item/1005007010304435.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.57, "comm": 0.18, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078719530859555", "d": "2026-12-28", "t": "2026-12-28 08:52:02", "o": "3078719530849555", "g": "9555", "title": "New Men's Warm Gloves for Winter Touch Screen Plus Velvet Thickened Cold-Proof and Warm Wo", "url": "https://www.aliexpress.com/item/1005007010304435.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.88, "comm": 0.27, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078891238009555", "d": "2026-12-28", "t": "2026-12-28 08:52:02", "o": "3078891237999555", "g": "9555", "title": "Personalized Dog ID Collar Cute Bowtie Pet Collars Necklace Free Engraving Puppy Cat Buckl", "url": "https://www.aliexpress.com/item/1005009568824126.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.73, "comm": 0.26, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078589368169555", "d": "2026-12-28", "t": "2026-12-28 08:52:02", "o": "3078589368159555", "g": "9555", "title": "HTMCK Wired Over-Ear Headphones, 3.5mm Stereo Bass Foldable Headphones for PC Laptop Phone", "url": "https://www.aliexpress.com/item/1005009806888270.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.96, "comm": 0.27, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078771785009555", "d": "2026-12-28", "t": "2026-12-28 08:52:02", "o": "3078771784999555", "g": "9555", "title": "HTMCK Wired Over-Ear Headphones, 3.5mm Stereo Bass Foldable Headphones for PC Laptop Phone", "url": "https://www.aliexpress.com/item/1005009806888270.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.91, "comm": 0.27, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3078891154601415", "d": "2026-12-28", "t": "2026-12-28 08:35:06", "o": "3078891154591415", "g": "1415", "title": "Washing Machine Cleaner Tablets Deep Cleaning Cat Dog Clothing Descaler Dissolve Pet Hair ", "url": "https://www.aliexpress.com/item/1005013694997081.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.55, "comm": 0.31, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079209188361415", "d": "2026-12-28", "t": "2026-12-28 08:26:59", "o": "3079209188351415", "g": "1415", "title": "1PC 0.8 L Car Washer Hand Pump Pressure Sprayer Bottle Pressurized Spray Water High-pressu", "url": "https://www.aliexpress.com/item/1005007085059666.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.18, "comm": 0.29, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "3079051332461415", "d": "2026-12-28", "t": "2026-12-28 08:23:49", "o": "3079051332451415", "g": "1415", "title": "1PC 0.8 L Car Washer Hand Pump Pressure Sprayer Bottle Pressurized Spray Water High-pressu", "url": "https://www.aliexpress.com/item/1005007085059666.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.18, "comm": 0.29, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124859974654269", "d": "2026-12-28", "t": "2026-12-28 06:54:12", "o": "1124859974644269", "g": "4269", "title": "925 Sterling Silver Exquisite Multi-layer Ear Ring Jewelry Versatile Hoop Earrings For Wom", "url": "https://www.aliexpress.com/item/1005007949363211.html", "st": "Completed Payments", "rate": "8.0%", "paid": 4.56, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124859735164269", "d": "2026-12-28", "t": "2026-12-28 06:38:47", "o": "1124859735154269", "g": "4269", "title": "925 Sterling Silver Exquisite Multi-layer Ear Ring Jewelry Versatile Hoop Earrings For Wom", "url": "https://www.aliexpress.com/item/1005007949363211.html", "st": "Completed Payments", "rate": "8.0%", "paid": 4.56, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124859336314269", "d": "2026-12-28", "t": "2026-12-28 06:36:53", "o": "1124859336304269", "g": "4269", "title": "925 Sterling Silver Exquisite Multi-layer Ear Ring Jewelry Versatile Hoop Earrings For Wom", "url": "https://www.aliexpress.com/item/1005007949363211.html", "st": "Completed Payments", "rate": "8.0%", "paid": 4.56, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124767378254269", "d": "2026-12-28", "t": "2026-12-28 06:36:52", "o": "1124767378244269", "g": "4269", "title": "925 Sterling Silver Exquisite Multi-layer Ear Ring Jewelry Versatile Hoop Earrings For Wom", "url": "https://www.aliexpress.com/item/1005007949363211.html", "st": "Completed Payments", "rate": "8.0%", "paid": 4.56, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124954159904269", "d": "2026-12-28", "t": "2026-12-28 06:36:52", "o": "1124954159894269", "g": "4269", "title": "925 Sterling Silver Exquisite Multi-layer Ear Ring Jewelry Versatile Hoop Earrings For Wom", "url": "https://www.aliexpress.com/item/1005007949363211.html", "st": "Completed Payments", "rate": "8.0%", "paid": 4.56, "comm": 0.36, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "1124798126137115", "d": "2026-12-28", "t": "2026-12-28 05:08:05", "o": "1124798126127115", "g": "7115", "title": "HTMCK Mini Smart Alarm Clock for Children Student Time Manager Silent Bedside Timer Electr", "url": "https://www.aliexpress.com/item/1005007171190441.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.45, "comm": 0.17, "reg": "UK", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "8217992393703268", "d": "2026-12-28", "t": "2026-12-28 03:39:40", "o": "8217992393693268", "g": "3268", "title": "1080° Rotating Water Purification Filter Plastic Faucet Mechanical Arm Spray Head Kitchen ", "url": "https://www.aliexpress.com/item/1005007938248131.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.1, "comm": 0.21, "reg": "AU", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "8217786938513268", "d": "2026-12-28", "t": "2026-12-28 03:35:18", "o": "8217786938503268", "g": "3268", "title": "2Pcs Motorcycle Oil Filter Scooter Lightweight Motorcycle Dirt Universal Type", "url": "https://www.aliexpress.com/item/1005007169927612.html", "st": "Completed Payments", "rate": "7.0%", "paid": 1.64, "comm": 0.11, "reg": "AU", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "8216836096953268", "d": "2026-12-28", "t": "2026-12-28 03:35:18", "o": "8216836096943268", "g": "3268", "title": "Universal 360° Rotate Kitchen Faucet Extender Aerator Plastic Splash Filter Kitchen Washba", "url": "https://www.aliexpress.com/item/1005007170595412.html", "st": "Completed Payments", "rate": "7.0%", "paid": 4.76, "comm": 0.33, "reg": "AU", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "8217640301303268", "d": "2026-12-28", "t": "2026-12-28 03:35:18", "o": "8217640301293268", "g": "3268", "title": "K-1028E Universal Air Conditioner A/C Remote Control,Fit for Haier, Geli,Hitachi, Panasoni", "url": "https://www.aliexpress.com/item/1005008406481044.html", "st": "Completed Payments", "rate": "7.0%", "paid": 2.25, "comm": 0.15, "reg": "AU", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "8216898241114860", "d": "2026-12-28", "t": "2026-12-28 02:55:50", "o": "8216898241104860", "g": "4860", "title": "Bilayer Fridge Egg Storage Box Ladder Style Automatic Rolling Egg Holder Rack Refrigerator", "url": "https://www.aliexpress.com/item/1005010529970810.html", "st": "Completed Payments", "rate": "7.0%", "paid": 12.24, "comm": 0.85, "reg": "AU", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "8217497969490708", "d": "2026-12-28", "t": "2026-12-28 02:54:43", "o": "8217497969480708", "g": "0708", "title": "Universal Gravity Car Phone Holder Car Air Vent Clip Mount Not Fall Off Smartphone Stand G", "url": "https://www.aliexpress.com/item/1005009561765151.html", "st": "Completed Payments", "rate": "7.0%", "paid": 3.6, "comm": 0.25, "reg": "AU", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}, {"k": "8216835699524860", "d": "2026-12-28", "t": "2026-12-28 02:39:33", "o": "8216835699514860", "g": "4860", "title": "2023 Winter Beanie Hat for Men Knitted Hat Winter Cap Beanie Women Thick Bonnet Hats Skull", "url": "https://www.aliexpress.com/item/1005007987769659.html", "st": "Completed Payments", "rate": "7.0%", "paid": 5.35, "comm": 0.37, "reg": "AU", "trk": "AliOrderPro", "plat": "PC", "newB": "n"}];
+
+    let allOrders = loadOrders();
+    let groupChartInst = null;
+    let regionChartInst = null;
+
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (_) {}
+      return SEED_ORDERS.slice();
+    }
+
+    function saveOrders() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allOrders));
+      } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let cur = '', row = [], inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"') {
+          if (inQ && next === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          row.push(cur); cur = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQ) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cur); cur = '';
+          if (row.some(c => c.trim() !== '')) rows.push(row);
+          row = [];
+        } else {
+          cur += ch;
+        }
+      }
+      row.push(cur);
+      if (row.some(c => c.trim() !== '')) rows.push(row);
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.replace(/^\uFEFF/, '').trim());
+      return rows.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = (r[idx] || '').trim(); });
+        return obj;
+      });
+    }
+
+    function normalizeRow(r) {
+      const oid = (r.OrderID || r['Order ID'] || r.order_id || '').trim();
+      if (!oid) return null;
+      const soid = (r.SubOrderID || r['Sub Order ID'] || '').trim();
+      const dtFull = (r.CompletedPaymentsTime || r.CompletedOrderTime || r.OrderTime || '').trim();
+      const dt = dtFull ? dtFull.split(' ')[0] : 'Unknown';
+      const paid = Number.parseFloat(r.CompletedPaymentsAmount || r.CompletedOrderAmount || '0') || 0;
+      const comm = Number.parseFloat(r.EstimatedPaymentsCommission || r.EstimatedCompletedCommission || '0') || 0;
+      return {
+        k: soid || (oid + '_' + (r.ProductId || '')),
+        d: dt,
+        t: dtFull,
+        o: oid,
+        g: oid.length >= 4 ? oid.slice(-4) : oid,
+        title: (r.ProductTitle || '').slice(0, 90),
+        url: (r.ProductURL || '').trim(),
+        st: (r.OrderStatus || '').trim(),
+        rate: (r.CommissionRate || '').trim(),
+        paid: Math.round(paid * 100) / 100,
+        comm: Math.round(comm * 100) / 100,
+        reg: (r.Region || '').trim() || 'Other',
+        trk: (r.TrackingId || '').trim(),
+        plat: (r.Platform || '').trim(),
+        newB: (r.IsNewBuyer || '').trim()
+      };
+    }
+
+    function handleCsvFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parseCSV(String(reader.result || ''));
+        const existingKeys = new Set(allOrders.map(x => x.k));
+        let added = 0, skipped = 0;
+        for (const raw of parsed) {
+          const norm = normalizeRow(raw);
+          if (!norm) continue;
+          if (existingKeys.has(norm.k)) { skipped++; continue; }
+          existingKeys.add(norm.k);
+          allOrders.push(norm);
+          added++;
+        }
+        saveOrders();
+        refreshFilterOptions();
+        render();
+        showToast(`CSV imported: ${added} new order${added === 1 ? '' : 's'} added (${skipped} duplicates skipped).`);
+      };
+      reader.readAsText(file);
+    }
+
+    function refreshFilterOptions() {
+      const dateSel = document.getElementById('dateFilter');
+      const prevDate = dateSel.value || 'all';
+      const dates = [...new Set(allOrders.map(o => o.d))].sort().reverse();
+      dateSel.innerHTML = `<option value="all">All Days (${dates.length})</option>` +
+        dates.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (prevDate === 'all' || dates.includes(prevDate)) dateSel.value = prevDate;
+
+      const regSel = document.getElementById('regionFilter');
+      const prevReg = regSel.value || 'all';
+      const regs = [...new Set(allOrders.map(o => o.reg))].sort();
+      regSel.innerHTML = `<option value="all">All Regions</option>` +
+        regs.map(r => `<option value="${r}">${r}</option>`).join('');
+      if (prevReg === 'all' || regs.includes(prevReg)) regSel.value = prevReg;
+    }
+
+    function computeGroupStats(filteredOrders, selectedDate) {
+      // Track global history per group for returning multi-day detection
+      const historyDays = new Map();
+      const firstDayMap = new Map();
+      for (const o of allOrders) {
+        if (!historyDays.has(o.g)) historyDays.set(o.g, new Set());
+        historyDays.get(o.g).add(o.d);
+        if (!firstDayMap.has(o.g) || o.d < firstDayMap.get(o.g)) firstDayMap.set(o.g, o.d);
+      }
+
+      const map = new Map();
+      for (const o of filteredOrders) {
+        if (!map.has(o.g)) {
+          map.set(o.g, {
+            group: o.g,
+            orders: [],
+            paid: 0,
+            comm: 0,
+            regions: new Set(),
+            days: new Set()
+          });
+        }
+        const rec = map.get(o.g);
+        rec.orders.push(o);
+        rec.paid += o.paid;
+        rec.comm += o.comm;
+        rec.regions.add(o.reg);
+        rec.days.add(o.d);
+      }
+
+      const list = [...map.values()].map(rec => {
+        const allDaysForGroup = historyDays.get(rec.group) || rec.days;
+        const isMultiDay = allDaysForGroup.size > 1;
+        const seenBefore = selectedDate !== 'all' && firstDayMap.get(rec.group) < selectedDate;
+        const isRepeat = isMultiDay || seenBefore || rec.orders.length > 1;
+        let userBadge = 'New';
+        if (seenBefore || isMultiDay) userBadge = 'Returning';
+        else if (rec.orders.length > 1) userBadge = 'Repeat (Same Day)';
+        const avgRate = rec.paid > 0 ? (rec.comm / rec.paid) * 100 : 0;
+        return {
+          ...rec,
+          count: rec.orders.length,
+          paid: Math.round(rec.paid * 100) / 100,
+          comm: Math.round(rec.comm * 100) / 100,
+          avgRate: Math.round(avgRate * 100) / 100,
+          regionsArr: [...rec.regions].sort(),
+          daysArr: [...rec.days].sort(),
+          isRepeat,
+          userBadge
+        };
+      });
+
+      list.sort((a, b) => b.count - a.count || b.comm - a.comm);
+      return list;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function render() {
+      const dateVal = document.getElementById('dateFilter').value || 'all';
+      const regVal = document.getElementById('regionFilter').value || 'all';
+      const typeVal = document.getElementById('typeFilter').value || 'all';
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      let filtered = allOrders.filter(o => {
+        if (dateVal !== 'all' && o.d !== dateVal) return false;
+        if (regVal !== 'all' && o.reg !== regVal) return false;
+        if (q) {
+          const hay = `${o.g} ${o.o} ${o.title} ${o.reg} ${o.trk}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      let groups = computeGroupStats(filtered, dateVal);
+      if (typeVal === 'repeat') groups = groups.filter(g => g.isRepeat);
+      if (typeVal === 'new') groups = groups.filter(g => !g.isRepeat);
+
+      // Recompute KPIs from displayed groups
+      const totalOrders = groups.reduce((s, g) => s + g.count, 0);
+      const totalGroups = groups.length;
+      const repeatGroups = groups.filter(g => g.isRepeat).length;
+      const newGroups = totalGroups - repeatGroups;
+      const totalPaid = groups.reduce((s, g) => s + g.paid, 0);
+      const totalComm = groups.reduce((s, g) => s + g.comm, 0);
+      const avgEffRate = totalPaid > 0 ? (totalComm / totalPaid) * 100 : 0;
+
+      document.getElementById('metaInfo').textContent = `${allOrders.length} total orders stored`;
+      document.getElementById('tableCount').textContent = `${totalGroups} group${totalGroups === 1 ? '' : 's'}`;
+
+      const kpis = [
+        { label: 'Total Orders', val: totalOrders.toLocaleString(), sub: dateVal === 'all' ? 'All uploaded days' : dateVal, cls: 'text-slate-900' },
+        { label: 'Groups (Last 4)', val: totalGroups.toLocaleString(), sub: 'Unique suffixes', cls: 'text-indigo-700' },
+        { label: 'Repeat Groups', val: repeatGroups.toLocaleString(), sub: 'Returning / Multi-order', cls: 'text-violet-700' },
+        { label: 'New Groups', val: newGroups.toLocaleString(), sub: 'Single / First-time', cls: 'text-emerald-700' },
+        { label: 'Buyer Paid', val: `$${totalPaid.toFixed(2)}`, sub: 'USD settled', cls: 'text-slate-900' },
+        { label: 'Est. Commission', val: `$${totalComm.toFixed(2)}`, sub: `${avgEffRate.toFixed(2)}% avg rate`, cls: 'text-teal-700' },
+      ];
+      document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
+        <div class="card-3d p-3.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${k.label}</div>
+          <div class="text-xl md:text-2xl font-extrabold mt-1 ${k.cls}">${k.val}</div>
+          <div class="text-[11px] font-medium text-slate-400 mt-0.5">${k.sub}</div>
+        </div>
+      `).join('');
+
+      // Table body
+      const tbody = document.getElementById('groupTableBody');
+      if (groups.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-semibold">No matching groups found. Try clearing filters or uploading a CSV.</td></tr>`;
+      } else {
+        tbody.innerHTML = groups.map(g => {
+          const badgeCls = g.userBadge === 'Returning'
+            ? 'bg-purple-50 text-purple-700 border-purple-200'
+            : g.userBadge === 'Repeat (Same Day)'
+              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          return `
+            <tr data-group="${escapeHtml(g.group)}" class="hover:bg-indigo-50/40 cursor-pointer transition-colors">
+              <td class="py-3 px-4 font-extrabold text-slate-900">••••${escapeHtml(g.group)}</td>
+              <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeCls}">${g.userBadge}</span></td>
+              <td class="py-3 px-3 text-right font-extrabold text-slate-900">${g.count}</td>
+              <td class="py-3 px-3 text-right font-semibold text-slate-700">$${g.paid.toFixed(2)}</td>
+              <td class="py-3 px-3 text-right font-extrabold text-teal-700">$${g.comm.toFixed(2)}</td>
+              <td class="py-3 px-3 text-right text-slate-500 font-semibold">${g.avgRate.toFixed(2)}%</td>
+              <td class="py-3 px-3">${g.regionsArr.map(r => `<span class="inline-block mr-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(r)}</span>`).join('')}</td>
+              <td class="py-3 px-4 text-xs text-slate-500 font-medium">${escapeHtml(g.daysArr.join(', '))}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      tbody.querySelectorAll('tr[data-group]').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const grp = tr.getAttribute('data-group');
+          const rec = groups.find(x => x.group === grp);
+          if (rec) openDetailModal(rec);
+        });
+      });
+
+      renderCharts(groups);
+      window.__currentGroups = groups;
+    }
+
+    function renderCharts(groups) {
+      const top = groups.slice(0, 12);
+      const ctxG = document.getElementById('groupChart').getContext('2d');
+      if (groupChartInst) groupChartInst.destroy();
+      groupChartInst = new Chart(ctxG, {
+        type: 'bar',
+        data: {
+          labels: top.map(g => '••' + g.group),
+          datasets: [
+            {
+              label: 'Orders',
+              data: top.map(g => g.count),
+              backgroundColor: 'rgba(99, 102, 241, 0.85)',
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Commission ($)',
+              data: top.map(g => g.comm),
+              backgroundColor: 'rgba(20, 184, 166, 0.85)',
+              borderRadius: 6,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: {
+            y: { beginAtZero: true, position: 'left', title: { display: true, text: 'Orders' } },
+            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'USD ($)' } }
+          }
+        }
+      });
+
+      const regMap = new Map();
+      for (const g of groups) {
+        for (const o of g.orders) {
+          regMap.set(o.reg, (regMap.get(o.reg) || 0) + 1);
+        }
+      }
+      const regEntries = [...regMap.entries()].sort((a, b) => b[1] - a[1]);
+      document.getElementById('regionSummaryBadge').textContent = `${regEntries.length} region${regEntries.length === 1 ? '' : 's'}`;
+
+      const ctxR = document.getElementById('regionChart').getContext('2d');
+      if (regionChartInst) regionChartInst.destroy();
+      regionChartInst = new Chart(ctxR, {
+        type: 'doughnut',
+        data: {
+          labels: regEntries.map(e => e[0]),
+          datasets: [{
+            data: regEntries.map(e => e[1]),
+            backgroundColor: ['#6366f1', '#14b8a6', '#f59e0b', '#ec4899', '#3b82f6', '#8b5cf6']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function openDetailModal(rec) {
+      document.getElementById('modalTitle').textContent = `Group ••••${rec.group} — ${rec.count} Order${rec.count === 1 ? '' : 's'}`;
+      document.getElementById('modalSub').textContent = `${rec.userBadge} • Buyer Paid: $${rec.paid.toFixed(2)} • Est. Commission: $${rec.comm.toFixed(2)} (${rec.avgRate.toFixed(2)}%)`;
+      document.getElementById('modalTableBody').innerHTML = rec.orders.map(o => `
+        <tr>
+          <td class="py-2 px-2 whitespace-nowrap text-slate-500">${escapeHtml(o.t || o.d)}</td>
+          <td class="py-2 px-2 font-mono text-[11px] text-slate-800">${escapeHtml(o.o)}</td>
+          <td class="py-2 px-2 text-slate-700 max-w-xs truncate" title="${escapeHtml(o.title)}">${escapeHtml(o.title)}</td>
+          <td class="py-2 px-2 font-bold text-slate-600">${escapeHtml(o.reg)}</td>
+          <td class="py-2 px-2 text-right font-semibold">$${o.paid.toFixed(2)}</td>
+          <td class="py-2 px-2 text-right font-bold text-teal-700">$${o.comm.toFixed(2)}</td>
+          <td class="py-2 px-2 text-right text-slate-500">${escapeHtml(o.rate)}</td>
+        </tr>
+      `).join('');
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function copyDailySummary() {
+      const groups = window.__currentGroups || [];
+      const dateVal = document.getElementById('dateFilter').value || 'all';
+      const totalOrders = groups.reduce((s, g) => s + g.count, 0);
+      const repeatCount = groups.filter(g => g.isRepeat).length;
+      const newCount = groups.length - repeatCount;
+      const totalPaid = groups.reduce((s, g) => s + g.paid, 0);
+      const totalComm = groups.reduce((s, g) => s + g.comm, 0);
+      const lines = [
+        `Ali Order Pro — Affiliate Report (${dateVal === 'all' ? 'All Days' : dateVal})`,
+        `Orders: ${totalOrders} | Groups (Last 4): ${groups.length}`,
+        `Repeat/Returning: ${repeatCount} | New: ${newCount}`,
+        `Buyer Paid: $${totalPaid.toFixed(2)} | Est. Commission: $${totalComm.toFixed(2)}`,
+        ``,
+        `Top Groups:`
+      ];
+      groups.slice(0, 10).forEach(g => {
+        lines.push(`• ••••${g.group} (${g.userBadge}): ${g.count} orders | Paid $${g.paid.toFixed(2)} | Comm $${g.comm.toFixed(2)}`);
+      });
+      const text = lines.join('\n');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(fallback);
+      else fallback();
+      showToast('Daily summary copied! Ready to paste in WhatsApp/Telegram.');
+    }
+
+    function exportGroupsCsv() {
+      const groups = window.__currentGroups || [];
+      const header = ['GroupLast4', 'UserType', 'Orders', 'BuyerPaidUSD', 'EstCommissionUSD', 'AvgRatePct', 'Regions', 'ActiveDays'];
+      const rows = groups.map(g => [
+        g.group, g.userBadge, g.count, g.paid.toFixed(2), g.comm.toFixed(2), g.avgRate.toFixed(2),
+        g.regionsArr.join('|'), g.daysArr.join('|')
+      ]);
+      const csvText = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ali-affiliate-groups-${document.getElementById('dateFilter').value || 'all'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Grouped CSV exported!');
+    }
+
+    // Wire events
+    document.getElementById('csvInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) handleCsvFile(f);
+      e.target.value = '';
+    });
+    const dz = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drop-active'); }));
+    ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drop-active'); }));
+    dz.addEventListener('drop', e => { const f = e.dataTransfer?.files?.[0]; if (f) handleCsvFile(f); });
+
+    ['dateFilter', 'regionFilter', 'typeFilter'].forEach(id => document.getElementById(id).addEventListener('change', render));
+    document.getElementById('searchInput').addEventListener('input', render);
+    document.getElementById('copySummaryBtn').addEventListener('click', copyDailySummary);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportGroupsCsv);
+    document.getElementById('closeModalBtn').addEventListener('click', () => document.getElementById('detailModal').classList.add('hidden'));
+    document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id === 'detailModal') e.currentTarget.classList.add('hidden'); });
+
+    document.getElementById('clearBtn').addEventListener('click', () => document.getElementById('resetModal').classList.remove('hidden'));
+    document.getElementById('cancelResetBtn').addEventListener('click', () => document.getElementById('resetModal').classList.add('hidden'));
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      allOrders = SEED_ORDERS.slice();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      document.getElementById('resetModal').classList.add('hidden');
+      refreshFilterOptions();
+      render();
+      showToast('History reset to initial 76 orders (2026-12-28).');
+    });
+
+    refreshFilterOptions();
+    render();
+  </script>
+</body>
+</html>
