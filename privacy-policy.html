@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Notice — Ali Order Pro</title>
+  <style>
+    :root {
+      --bg: #0e1020;
+      --surface: #15172b;
+      --border: #2e2b52;
+      --accent: #7c3aed;
+      --accent-soft: #c4b5fd;
+      --text: #f1f5f9;
+      --muted: #a8b0c8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #23184a 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 36px 18px;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 34px 30px;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-soft);
+      background: rgba(124, 58, 237, 0.16);
+      border: 1px solid rgba(124, 58, 237, 0.4);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 26px; margin-bottom: 6px; letter-spacing: -0.02em; }
+    .meta { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+    h2 {
+      font-size: 16px;
+      color: var(--accent-soft);
+      margin-top: 22px;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    p, li { font-size: 14px; color: #dbe2f0; }
+    ul { margin: 8px 0 10px 20px; }
+    li { margin-bottom: 6px; }
+    code {
+      font-size: 12.5px;
+      background: rgba(124, 58, 237, 0.14);
+      color: #e9d5ff;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .note {
+      margin: 14px 0;
+      padding: 12px 14px;
+      background: rgba(124, 58, 237, 0.1);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+    .contact {
+      margin-top: 10px;
+      padding: 14px 16px;
+      background: #101225;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    a { color: var(--accent-soft); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer {
+      margin-top: 26px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="badge">Privacy Notice</span>
+    <h1>Ali Order Pro — Data &amp; Privacy Statement</h1>
+    <p class="meta">Updated: December 22, 2026 &nbsp;·&nbsp; Effective: December 22, 2026</p>
+
+    <p>This notice describes how <strong>Ali Order Pro E-Commerce Sourcing &amp; Order Assistant</strong> handles browser information during daily seller workflows. All core utilities operate directly inside your Chrome browser—no personal profiles, behavioral analytics, or buyer records are collected onto external developer databases.</p>
+
+    <div class="note">
+      <strong>Local-First Architecture:</strong> Address formatting, media extraction, deal filtering, and listing draft preparation execute on-device within the active browser tab.
+    </div>
+
+    <h2>1. Operational Data Handled Locally</h2>
+    <ul>
+      <li><strong>Buyer Address Formatting:</strong> Addresses pasted for AliExpress checkout fill are parsed strictly in memory inside the active tab and are never uploaded to third-party tracking servers.</li>
+      <li><strong>Order &amp; Spreadsheet Helpers:</strong> Order IDs, costs, and payout figures copied from eBay Seller Hub or AliExpress stay inside your clipboard and active Google Sheets tab.</li>
+      <li><strong>eBay Draft Assistance:</strong> Temporary listing drafts and image selections are kept in <code>chrome.storage.local</code> solely to populate your open eBay listing form.</li>
+      <li><strong>Product Media Downloads:</strong> Image and video URLs from the open product page are downloaded to your local Chrome Downloads folder only after you click a download button.</li>
+      <li><strong>User Preferences:</strong> Feature toggles, payment mode selections, and optional API parameters remain in your browser's local extension storage.</li>
+    </ul>
+
+    <h2>2. Optional Referral Link Integration</h2>
+    <p>Standard sourcing helpers remain free without subscription fees. When you intentionally turn on the <strong>Link Auto-Redirect</strong> switch, the extension may format AliExpress product URLs using official AliExpress affiliate referral links to keep PRO utilities accessible at zero charge.</p>
+    <ul>
+      <li><strong>Off on First Install:</strong> Referral redirection starts disabled until you choose to enable it.</li>
+      <li><strong>Instant Control:</strong> Switching it off in the popup immediately halts affiliate link requests and pauses linked PRO tools.</li>
+      <li><strong>No Personal Identifiers:</strong> Referral requests never include names, emails, or customer delivery details.</li>
+    </ul>
+
+    <h2>3. Browser Permissions Explained</h2>
+    <ul>
+      <li><code>storage</code> — Remembers your toggle states, draft queue, and local tool settings.</li>
+      <li><code>clipboardRead</code> / <code>clipboardWrite</code> — Lets you paste buyer addresses and copy order details with one click.</li>
+      <li><code>downloads</code> — Saves product photos and videos you explicitly choose to download.</li>
+      <li><code>contextMenus</code> — Adds right-click quick sourcing actions for selected text or images.</li>
+      <li><code>host_permissions</code> — Restricted to AliExpress domains, <code>api-sg.aliexpress.com</code>, eBay domains/image CDNs, and <code>docs.google.com/spreadsheets/*</code> so tools only operate where needed.</li>
+    </ul>
+
+    <h2>4. External Services Contacted</h2>
+    <p>Network calls occur only for actions you initiate or enable: AliExpress Open Platform (<code>api-sg.aliexpress.com</code>) for optional affiliate link conversion, AliExpress and eBay image hosts to fetch media for downloads or drafts, and your open Google Sheets tab.</p>
+
+    <h2>5. Storage Retention &amp; Removal</h2>
+    <p>No centralized server stores your records. All preferences stay inside Chrome's sandboxed local storage and are cleared automatically when the extension is removed from your browser.</p>
+
+    <h2>6. Policy Updates</h2>
+    <p>Whenever practices change, this page will be revised with an updated date at the top of the document.</p>
+
+    <h2>7. Developer Contact</h2>
+    <div class="contact">
+      <p><strong>Publisher:</strong> M. Shazab</p>
+      <p><strong>Email:</strong> <a href="mailto:mshazab@icloud.com">mshazab@icloud.com</a></p>
+    </div>
+
+    <footer>© 2026 Ali Order Pro E-Commerce Sourcing &amp; Order Assistant. All rights reserved.</footer>
+  </main>
+</body>
+</html>
